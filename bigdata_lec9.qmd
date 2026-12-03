@@ -1172,9 +1172,9 @@ The formats are converging. **Delta UniForm** and **Apache XTable** write the me
 :::{.callout-tip icon=false}
 ## Iceberg architecture
 
-- data layer: HDFS, S3, MinIO, etc.
+- data layer: HDFS, S3, ~~MinIO~~, RustFS, etc.
 - datafile formats: Parquet, ORC, Avro
-- compute: Apache Spark, Apache Flink, Apache Hive, Presto, Trino, Dremio
+- compute: Apache Spark/Flink/Hive, Sail, Presto, Trino, Dremio
 :::
 
 ![](img/analytical_workload_components)
@@ -1214,7 +1214,7 @@ and users can go to find out about the existence of a table,
 as well as additional information such as the table name,
 table schema, and where the table data is stored on the
 storage system. 
-- Some catalogs are internal to one system (Postgres, Snowflake); open catalogs can be used by any engine. The Iceberg catalogs are covered below.
+- Some catalogs are internal to one system (Postgres, Snowflake); open catalogs can be used by any engine. 
 :::  
 
 ## Iceberg
@@ -1658,7 +1658,7 @@ The partition spec is a **transform** of a column, `month(pickup_ts)`, stored in
 ![](img/iceberg_merge_on_read)
 :::
 
-## Table maintenance {.font8}
+## Table maintenance {.font8 .scrollable}
 :::{.callout-important icon=false}
 ## The small-files problem
 Streaming and frequent small writes create thousands of tiny datafiles and manifests. Every file costs an object-store request, and a footer and a manifest entry to read. Queries get slower even though the data is small.
