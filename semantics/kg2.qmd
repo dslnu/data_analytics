@@ -1,0 +1,894 @@
+---
+title: "Semantic data science 2"
+subtitle: "Embeddings"
+author:
+  - name: MSDE
+    affiliation: Lviv University
+code-fold: false
+execute:
+  enabled: true
+  cache: true
+  echo: true
+format:
+  revealjs:
+    css: ../custom.css
+    preview-links: auto
+    slide-number: true
+    theme: default
+    html-math-method: mathjax
+    multiplex:
+      url: 'https://mplex.vitv.ly'
+      secret: 'edde9740dee183f17bf4322d7eeb62eb'
+      id: '5b7e3db3fe5f2460e571dc0d8fae9857c1f1b94a63803b8a25222edf9c8d39d6'
+---
+
+## Embeddings
+:::{.callout-tip icon=false}
+## What is semantic embedding?
+
+Motivation:
+
+- Feed symbols such as letters, words and entities into some statistical processing (e.g., machine learning and data mining)
+- Represent the symbols by vectors with their relationships (semantics) kept in the vector space
+  - $V(queen) - V(king) \approx \mathrm{V}(mother) - V(father)$
+  - There is some partnership between queen and king, and between father and mother
+- Sub-symbolic or neural knowledge representation
+
+:::
+
+## Embeddings
+:::{.callout-tip icon=false}
+## Variants
+
+- One-hot
+- TF-IDF
+- Word2Vec
+- GloVe
+
+:::
+
+## Embeddings
+:::{.callout-tip icon=false}
+## Word2Vec
+
+
+1. Model #1: Continuous Skip-gram
+
+- Training Insight: given a word, predict the surrounding words in a sentence
+- Minimize the loss  on a large text corpus (big data)
+
+2. Model #2: Continuous Bag of Word (CBOW)
+
+ Training Insight: mask a word in a sentence, predict this word with its surrounding words
+ Minimize the loss on a large text corpus
+
+:::
+
+## Embeddings
+:::{.callout-tip icon=false}
+## Similarity
+$$
+\begin{aligned}
+& \operatorname{euclidean}(u, v)=\sqrt{\sum_{i=1}^n\left|u_i-v_i\right|^2} \\
+& \operatorname{cosine}(u, v)=1-\frac{\sum_{i=1}^n u_i \times v_i}{\|u\|_2 \times\|v\|_2}
+\end{aligned}
+$$
+:::
+
+## Embeddings
+:::{.callout-tip icon=false}
+## Contextual and Non-contextual Word Embeddings
+
+E.g., "the bank robber was seen on the river bank"
+
+For non-contextual word embedding e.g., Word2Vec
+
+- $V(bank) = V(bank)$
+- One word one vector; ignore the context of a word
+
+For contextual word embedding e.g., BERT
+
+- $\mathbf{V}(bank) \neq \mathbf{V} (bank)$
+- A word's vector varies from context to context
+:::
+
+::: aside
+Devlin, Jacob, et al. "Bert: Pre-training of deep bidirectional transformers for language understanding." arXiv preprint arXiv:1810.04805 (2018)
+:::
+
+## Embeddings
+:::{.callout-tip icon=false}
+## TransE
+
+For each triple `<h, r, t>`, `h` is translated to $t$ by $r$ (denoted by vector $l$)
+
+![](img/transe1)
+
+:::
+
+## Embeddings
+:::{.callout-tip icon=false}
+## TransE
+
+Score function for a triple
+
+$$
+f(h, l, t)=|h+l-t|_{L_1 / L_2}
+$$
+
+$L_1$ (Manhattan distance):
+
+$$
+\mathbf{d}_1(a, b)=\|a-b\|_1=\sum_{i=1}\left|a_i-b_i\right|
+$$
+
+$L_2$ (Euclidean distance):
+
+$$
+\mathbf{d}_2(a, b)=\|a-b\|=\|a-b\|_2=\sqrt{\sum_{i=1}^d\left(a_i-b_i\right)^2}
+$$
+
+![](img/transe2)
+:::
+
+## Embeddings
+:::{.callout-tip icon=false}
+## TransE
+Negative Sampling:
+
+- Corrupting the head or tail
+- E.g., `<Bob, hasParent, Lisa>`, `<Tom, hasParent, Alex>`
+$$
+\mathcal{L}=\sum_{(h, l, t) \in S} \sum_{\left(h^{\prime}, l, t^{\prime}\right) \in S_{(h, l, t)}^{\prime}}\left[\lambda+d(h+l, t)-d\left(h^{\prime}+l, t^{\prime}\right)\right]_{+}
+$$
+:::
+
+## Embeddings {.scrollable}
+:::{.callout-tip icon=false}
+## TransE
+Learning TransE:
+
+
+**Input**: Training set $S=\{(h, \ell, t)\}$, entities and rel. sets $E$ and $L$, margin $\gamma$, embeddings dim. $k$.
+
+**Initialize**:
+
+- $\ell \leftarrow$ uniform $\left(-\frac{6}{\sqrt{k}}, \frac{6}{\sqrt{k}}\right)$ for each $\ell \in L$
+- $\boldsymbol{\ell} \leftarrow \boldsymbol{\ell} /\|\boldsymbol{\ell}\|$ for each $\ell \in L$
+- $\mathbf{e} \leftarrow$ uniform $\left(-\frac{6}{\sqrt{k}}, \frac{6}{\sqrt{k}}\right)$ for each entity $e \in E$
+Entities and relations are initialized uniformly, and normalized
+
+**Loop**:
+        
+- $\mathbf{e} \leftarrow \mathbf{e} /\|\mathbf{e}\|$ for each entity $e \in E$
+- $S_{\text {batch }} \leftarrow \operatorname{sample}(S, b) / /$ sample a minibatch of size $b$
+- $T_{\text {batch }} \leftarrow \emptyset / /$ initialize the set of pairs of triplets
+
+**for** $(h, \ell, t) \in S_{\text {batch }}$ **do**
+$\left(h^{\prime}, \ell, t^{\prime}\right) \leftarrow$ sample $\left(S_{(h, \ell, t)}^{\prime}\right) / /$ sample a corrupted triplet
+$T_{\text {batch }} \leftarrow T_{\text {batch }} \cup\left\{\left((h, \ell, t),\left(h^{\prime}, \ell, t^{\prime}\right)\right)\right\}$
+
+**end for**
+
+Update embeddings w.r.t. $\quad \sum \quad \nabla\left[\gamma+d(\boldsymbol{h}+\boldsymbol{\ell}, \boldsymbol{t})-d\left(\boldsymbol{h}^{\prime}+\boldsymbol{\ell}, \boldsymbol{t}^{\prime}\right)\right]_{+}$
+            $\left((h, \ell, t),\left(h^{\prime}, \ell, t^{\prime}\right)\right) \in T_{\text {batch }}$
+
+**end loop**
+
+Favors lower distance (or higher score) for true triplets, high distance (or lower score) for false ones.
+:::
+
+## Embeddings
+:::{.callout-tip icon=false}
+## TransE
+
+Limitation: Cannot deal with one-to-many, many-to-one and many-to-many relations
+
+![](img/transe3){height=500}
+
+:::
+
+## Embeddings
+:::{.callout-tip icon=false}
+## TransH
+
+
+- To address the limitation of failing to model one-to-many, many-to-one and many-to-many relations
+- TransH: model a relation as a hyperplane together with a translation operation on it
+
+$$
+\begin{aligned}
+h_{\perp} & =h-w_r^T h w_r \\
+t_{\perp} & =t-w_r^T t w_r
+\end{aligned}
+$$
+
+![](img/transh){height=250}
+:::
+
+## Embeddings
+:::{.callout-tip icon=false}
+## TransH
+
+Assume the head and tail could lie in different spaces; map them into the same space where the relation lies before calculating the triple score
+$$
+\begin{aligned}
+& f_r(h, t)=\left\|\mathbf{h}_r+\mathbf{r}-\mathbf{t}_r\right\|_2^2 . \\
+& \mathbf{h}_r=\mathbf{h M}_r, \quad \mathbf{t}_r=\mathbf{t} \mathbf{M}_r .
+\end{aligned}
+$$
+
+![](img/transr){height=250}
+:::
+
+## Embeddings
+:::{.callout-tip icon=false}
+## Knowledge Graph Embedding Paradigms
+
+- End-to-end geometric modelling (e.g., TransE)
+  - Steps: Define score functions to model the likelihood of triples; define loss functions; learn the embeddings by minimizing the losses
+  - Translation-based \& decomposition-based
+  - Many others: TransD, DistMult, ComplEx, HoIE, etc.
+- Graph Neural Networks
+  - A function of representations of neighbors and itself from previous layers
+  - Aggregation of neighbors
+  - Transformation to a different space
+  - Combination of neighbors and the node itself
+:::
+
+## Embeddings
+:::{.callout-tip icon=false}
+## GNNs
+![](img/cnn_gnn)
+:::
+
+## Embeddings
+:::{.callout-tip icon=false}
+## KG embedding with GNN
+
+- Train a GNN unit the loss converges
+- Use final layer output as the embedding
+
+Output of a node $v$ at layer $t$ 
+$$
+h_v^{(t)}=f\left(h_v^{(t-1)},\left\{h_u^{(t-1)} \mid u \in \mathcal{N}(v)\right\}\right)
+$$
+
+:::
+
+## Embeddings
+:::{.callout-tip icon=false}
+## Graph Convolutional Network
+
+$$
+\mathbf{h}_v^k=\sigma\left(\mathbf{W}_k \sum_{u \in N(v) \cup v} \frac{\mathbf{h}_u^{k-1}}{\sqrt{|N(u)||N(v)|}}\right)
+$$
+
+![](img/gcn){height=400}
+:::
+
+## Embeddings
+:::{.callout-tip icon=false}
+## Graph Convolutional Network
+
+![](img/gcn2)
+:::
+
+## Embeddings
+:::{.callout-tip icon=false}
+## R-GCN
+
+Aim: to deal with **a graph with different relations**.
+
+Output of a node $i$ at layer $l+1$ of R-GCN:
+
+$$
+h_i^{(l+1)}=\sigma\left(\sum_{r \in \mathcal{R}} \sum_{j \in \mathcal{N}_i^r} \frac{1}{c_{i, r}} W_r^{(l)} h_j^{(l)}+W_0^{(l)} h_i^{(l)}\right)
+$$
+
+
+:::
+
+## Embeddings
+:::{.callout-tip icon=false}
+## Knowledge Graph Embedding Paradigms
+
+- Pipeline (e.g., RDF2Vec)
+  - Extract sentences (sequences of entities) from the KG, with the relationship between entities kept in the sentences
+  - Learn a word embedding model
+:::
+
+## Embeddings
+:::{.callout-tip icon=false}
+## RDF2Vec
+
+- A variant of node2vec and Deep Graph Kernel which originally support undirected graphs
+- Pipeline:
+  - Random walk over a KG for entity and relation sentences
+  - Learn a CBOW or Skip-gram model (recall Word2Vec) with the sentences
+
+![](img/rdf2vec)
+
+:::
+
+## Ontology embeddings
+:::{.callout-tip icon=false}
+## Are KG embeddings applicable?
+
+- Yes, because ontologies can be transformed into an RDF graph
+  - E.g., W3C OWL to RDF Graph mapping
+  - E.g., projection rules
+- However, they are NOT for ontology embeddings as the semantics of (OWL) ontologies is much more complex
+  - They introduce intermediate blank nodes or lose much semantics
+  - How to distinguish the semantics of concepts and instances? How to separate the TAox and ABox?
+  - How to model the logical relationships between concepts?
+:::
+
+## Ontology embeddings
+:::{.callout-tip icon=false}
+## Description Logic $\mathcal{E} \mathcal{L}^{++}$
+
+Complex concepts are recursively defined as:
+
+$$
+\mathrm{T}|\perp| A|C \sqcap D| \exists r . C \mid\{a\}
+$$
+
+
+With role composition and inclusion:
+
+$$
+r_1 \circ \cdots \circ r_k \sqsubseteq r
+$$
+
+
+A widely used segment of Description Logic due to its good balance between expressivity and reasoning complexity (polynomial)
+
+Corresponding to OWL 2 EL profile
+
+:::
+
+## Ontology embeddings
+:::{.callout-tip icon=false}
+## Description Logic $\mathcal{E} \mathcal{L}^{++}$
+
+$$
+\begin{aligned}
+\mathrm{T} = &\bigl\{Father \sqsubseteq Parent \sqcap Male, Mother \sqsubseteq Parent \sqcap Female,\\
+    &Child \sqsubseteq \exists hasParent.Father, Child \sqsubseteq \exists hasParent.Mother,\\
+    &hasParent \sqsubseteq relatedTo\bigr\}\\
+\mathrm{A} = &\bigl\{Father(Alex), Child(Bob), hasParent(Bob,Alex)\bigr\}
+\end{aligned}
+$$
+
+
+Revisit the toy family ontology which is of $\mathcal{E} \mathcal{L}^{++}$
+
+:::
+
+## Ontology embeddings
+:::{.callout-tip icon=false}
+## EL Embedding with Concept as Ball
+Geometric modeling:
+
+- Each concept by a high dimension ball (a center and a radius)
+- Each instance by a point
+- Each binary relation (role) by a translation vector
+- An embedding $\eta$ is composed of two mapping functions $\left(f_\eta, r_\eta\right)$:
+  - $f_\eta: \boldsymbol{C} \cup \boldsymbol{R} \rightarrow \mathbb{R}^n$,
+  - $r_\eta: \boldsymbol{C} \rightarrow \mathbb{R}$ 
+
+where $\boldsymbol{C}$ denotes the concept set, $\boldsymbol{R}$  denotes the relation set.
+
+:::
+
+## Ontology embeddings
+:::{.callout-tip icon=false}
+## EL Embedding with Concept as Ball
+
+Training:
+
+- EL ontology is normalized into axioms of basic forms $C \sqsubseteq D$, $\mathrm{C} \sqcap D \sqsubseteq E$, $C \sqsubseteq \exists R . D$, $\exists R . C \sqsubseteq D$, $\mathrm{C} \subseteq \perp$, $\mathrm{C} \sqcap D \sqsubseteq \perp$, $\exists R . C \sqsubseteq \perp$
+- Define score function for each form
+- Define loss with positive and negative axioms
+- Learning by stochastic gradient descent.
+
+:::
+
+## Ontology embeddings {.smaller}
+:::{.callout-tip icon=false}
+## EL Embedding with Concept as Ball
+:::: {.columns}
+
+::: {.column width="50%"}
+$$
+\begin{aligned}
+& \operatorname{loss}_{C \sqsubseteq D}(c, d)= \\
+& \max \left(0,\left\|f_\eta(c)-f_\eta(d)\right\|+r_\eta(c)-r_\eta(d)-\gamma\right) \\
+& +\left|\left\|f_\eta(c)\right\|-1\right|+\left|\left\|f_\eta(d)\right\|-1\right|
+\end{aligned}
+$$
+
+$$
+\begin{aligned}
+& \operatorname{loss}_{C \sqcap D \sqsubseteq E}(c, d, e)= \\
+& \max \left(0,\left\|f_\eta(c)-f_\eta(d)\right\|-r_\eta(c)-r_\eta(d)-\gamma\right) \\
+& +\max \left(0,\left\|f_\eta(c)-f_\eta(e)\right\|-r_\eta(e)-\gamma\right) \\
+& +\max \left(0,\left\|f_\eta(d)-f_\eta(e)\right\|-r_\eta(e)-\gamma\right) \\
+& +\max \left(0, \min \left(r_\eta(c), r_\eta(d)\right)-r_\eta(e)-\gamma\right) \\
+& +\left|\left\|f_\eta(c)\right\|-1\right|+\left|\left\|f_\eta(d)\right\|-1\right|+\left|\left\|f_\eta(e)\right\|-1\right|
+\end{aligned}
+$$
+
+:::
+
+::: {.column width="50%"}
+![](img/el_embedding_with_concept_as_ball){height=400}
+:::
+::::
+
+
+:::
+
+## Ontology embeddings {.smaller}
+:::{.callout-tip icon=false}
+## EL Embedding with Concept as Ball
+
+:::: {.columns}
+
+::: {.column width="50%"}
+$$
+\begin{aligned}
+& \operatorname{loss}_{C \sqsubseteq \exists R . D}(c, d, r)= \\
+& \max \left(0,\left\|f_\eta(c)+f_\eta(r)-f_\eta(d)\right\|+r_\eta(c)-r_\eta(d)-\gamma\right) \\
+& +\left|\left\|f_\eta(c)\right\|-1\right|+\left|\left\|f_\eta(d)\right\|-1\right|\\
+& \operatorname{loss}_{\exists R . C \sqsubseteq D}(c, d, r)= \\
+& \max \left(0,\left\|f_\eta(c)-f_\eta(r)-f_\eta(d)\right\|+r_\eta(c)-r_\eta(d)-\gamma\right) \\
+& +\left|\left\|f_\eta(c)\right\|-1\right|+\left|\left\|f_\eta(d)\right\|-1\right|\\
+& \operatorname{loss}_{C \sqcap D \sqsubseteq \perp}(c, d, e)= \\
+& \max \left(0, r_\eta(c)+r_\eta(d)-\left\|f_\eta(c)-f_\eta(d)\right\|+\gamma\right) \\
+& +\left|\left\|f_\eta(c)\right\|-1\right|+\left|\left\|f_\eta(d)\right\|-1\right| \\
+& \operatorname{loss}_{C \sqsubseteq \perp}(c)=r_\eta(c) \\
+& \operatorname{loss}_{\exists R . C \sqsubseteq \perp}(c, r)=r_\eta(c)
+\end{aligned}
+$$
+:::
+
+::: {.column width="50%"}
+![](img/el_embedding_with_concept_as_ball2){height=200}
+:::
+::::
+
+:::
+
+
+## Ontology embeddings {.smaller}
+:::{.callout-tip icon=false}
+## EL Embedding with Concept as Ball
+
+Negative samples:
+
+- Corrupt axioms of $C \sqsubseteq \exists R . D$ for negative axioms in form of $C^{\prime} \nsubseteq \exists R . D$ or $\mathrm{C} \nsubseteq \exists R . D^{\prime}$
+
+$$
+\begin{aligned}
+& \operatorname{loss}_{C \text { Z } \exists \text { R.D }}(c, d, r)= \\
+& \max \left(0, r_\eta(c)+r_\eta(d)-\left\|f_\eta(c)+f_\eta(r)-f_\eta(d)\right\|+\gamma\right) \\
+& +\left|\left\|f_n(c)\right\|-1\right|+\left|\left\|f_n(d)\right\|-1\right|
+\end{aligned}
+$$
+
+![](img/el_embedding_with_concept_as_ball3){height=200}
+:::
+
+## Ontology embeddings
+:::{.callout-tip icon=false}
+## $Box^2EL$: EL Embedding with Concept as Box
+
+- Concept as ball: the intersection of two balls is no longer a ball
+- Simple vector based translation cannot model one-to-many, many-to-one and many-to-many relations
+- $Box^2EL$ aims to address the two limitations
+  - Concept as box
+  - Bump vector for modeling concept relationship
+
+:::
+
+## Ontology embeddings
+:::{.callout-tip icon=false}
+## $Box^2EL$: EL Embedding with Concept as Box
+
+- Concept: Box
+- Instance: Point
+- Relation: Head Box \& Tail Box
+  - $C \sqsubseteq \exists r . D: Box(\mathrm{C})+Bump(\mathrm{D}) \subseteq Head(\mathrm{r})$
+  - $Box(\mathrm{D})+Bump(\mathrm{C}) \subseteq Tail(r)$
+
+![](img/el_embedding_with_concept_as_box){height=200}
+:::
+
+## Ontology embeddings {.smaller}
+:::{.callout-tip icon=false}
+## $Box^2EL$: EL Embedding with Concept as Box
+
+Toy family ontology:
+
+$$
+\begin{aligned}
+\mathrm{T} = &\bigl\{Father \sqsubseteq Parent \sqcap Male, Mother \sqsubseteq Parent \sqcap Female,\\
+    &Child \sqsubseteq \exists hasParent.Father, Child \sqsubseteq \exists hasParent.Mother,\\
+    &hasParent \sqsubseteq relatedTo\bigr\}\\
+\mathrm{A} = &\bigl\{Father(Alex), Child(Bob), hasParent(Bob,Alex)\bigr\}
+\end{aligned}
+$$
+
+![](img/el_embedding_with_concept_as_box2){height=200}
+:::
+
+## Ontology embeddings
+:::{.callout-tip icon=false}
+## $Box^2EL$: EL Embedding with Concept as Box
+
+- ABox axioms are transformed to equivalent TBox axioms by nominals
+
+$$
+\begin{aligned}
+C(a) & \leadsto\{a\} \sqsubseteq C \\
+r(a, b) & \leadsto\{a\} \sqsubseteq \exists r .\{b\}
+\end{aligned}
+$$
+
+:::
+
+## Ontology embeddings
+:::{.callout-tip icon=false}
+## $Box^2EL$: EL Embedding with Concept as Box
+
+- The following normalized axioms are considered as positive:
+  - NF1: $C \sqsubseteq D$
+  - NF2: $C \sqcap D \sqsubseteq E$
+  - NF3: $C \sqsubseteq \exists r . D$
+  - NF4: $\exists r . C \sqsubseteq D$
+  - NF5: $C \sqcap D \sqsubseteq \perp$
+  - NF6: $r \sqsubseteq s$
+  - NF7: $r_1 \circ r_2 \sqsubseteq s$
+- The axioms of NF3 are corrupted for negative axioms: $C^{\prime} \nsubseteq \exists R . D$ or $\mathrm{C} \nsubseteq$ $\exists R . D^{\prime}$
+:::
+
+## Ontology embeddings
+:::{.callout-tip icon=false}
+## $Box^2EL$: EL Embedding with Concept as Box
+
+Element-wise distance of two boxes:
+$$
+\begin{array}{r}
+\boldsymbol{d}(A, B)=|\boldsymbol{c}(A)-\boldsymbol{c}(B)|-\boldsymbol{o}(A)-\boldsymbol{o}(B) \quad \begin{array}{l}
+\boldsymbol{c}(\cdot): \text { center vector } \\
+\boldsymbol{o}(\cdot): \text { offset vector }
+\end{array} \\
+(\boldsymbol{d}(A, B) \geq 0: \text { disjointed; otherwise, overlapped })
+\end{array}
+$$
+
+![](img/el_embedding_with_concept_as_box3){height=200}
+:::
+
+## Ontology embeddings
+:::{.callout-tip icon=false}
+## $Box^2EL$: EL Embedding with Concept as Box
+
+Box containment:
+
+$$
+|\boldsymbol{c}(A)-\boldsymbol{c}(B)|-(\boldsymbol{o}(B)-\boldsymbol{o}(A))-\gamma \\
+\mathcal{L}_{\subseteq}(A, B)= \begin{cases}\|\max \{\boldsymbol{0}, \boldsymbol{d}(A, B)+2 \boldsymbol{o}(A)-\gamma\}\| & \text { if } B \neq \emptyset \\
+\max \left\{0, \boldsymbol{o}(A)_1+1\right\} & \text { otherwise }\end{cases} \\
+\left(\mathcal{L}_{\subseteq}(A, B)<=0: \text { contain; otherwise, not contain }\right)
+$$
+
+![](img/el_embedding_with_concept_as_box4){height=200}
+
+:::
+
+## Ontology embeddings
+:::{.callout-tip icon=false}
+## $Box^2EL$: EL Embedding with Concept as Box
+
+Losses:
+$$
+\begin{aligned}
+& \mathcal{L}_1(C, D)= \mathcal{L}_{\subseteq}(\operatorname{Box}(C), \operatorname{Box}(D)) \\
+& \mathcal{L}_2(C, D, E)= \mathcal{L}_{\subseteq}(\operatorname{Box}(C) \cap \operatorname{Box}(D), \operatorname{Box}(E)) \\
+& \mathcal{L}_3(C, r, D)= \frac{1}{2}\left(\mathcal{L}_{\subseteq}(\operatorname{Box}(C)+\operatorname{Bump}(D), \operatorname{Head}(r))\right. \\
+& \left.+\mathcal{L}_{\subseteq}(\operatorname{Box}(D)+\operatorname{Bump}(C), \operatorname{Tail}(r))\right) \\
+& \mathcal{L}_4(r, C, D)= \mathcal{L}_{\subseteq}(\operatorname{Head}(r)-\operatorname{Bump}(C), \operatorname{Box}(D)) \\
+& \mathcal{L}_5(C, D)=\| \max \{\mathbf{0},-(\boldsymbol{d}(\operatorname{Box}(C), \operatorname{Box}(D))+\gamma)\} \| \\
+& \mathcal{L}_6(r, s)=\frac{1}{2} \left(\mathcal{L}_{\subseteq}(\operatorname{Head}(r), \operatorname{Head}(s))+\mathcal{L}_{\subseteq}(\operatorname{Tail}(r), \operatorname{Tail}(s))\right) \\
+& \mathcal{L}_7\left(r_1, r_2, s\right)= \frac{1}{2}\left(\mathcal{L}_{\subseteq}\left(\operatorname{Head}\left(r_1\right), \operatorname{Head}(s)\right)+\mathcal{L}_{\subseteq}\left(\operatorname{Tail}\left(r_2\right), \operatorname{Tail}(s)\right)\right)
+\end{aligned}
+$$
+:::
+
+## Ontology embeddings
+:::{.callout-tip icon=false}
+## Faithfulness
+
+Briefly, an ontology embedding is faithful (also known as sound) if it preserves the structure (semantics) that it aims to preserve (i.e., all the target axioms are satisfied).
+
+Theorem 1 (Soundness). Let $\mathcal{O}=(\mathcal{T}, \mathcal{A})$ be an $\mathcal{E} \mathcal{L}^{++}$ontology. If $\gamma \leq 0$ and there exist Box ${ }^2 E L$ embeddings in $\mathbb{R}^n$ such that $\mathcal{L}(O)=0$, then these embeddings are a model of $O$.
+
+
+:::
+
+## Ontology embeddings {.smaller}
+:::{.callout-tip icon=false}
+## Inductive Reasoning
+
+- General subsumption prediction for axioms of NF1 - NF4 ( $C \sqsubseteq D, C \sqcap D$ $\sqsubseteq E, C \sqsubseteq \exists r . D, \exists r . C \sqsubseteq D)$
+  - 20\% masked (10\% for test, 10\% for validation), 80\% kept (for training)
+- Ranking-based evaluation
+  - For each test axiom, generate a set of candidate predictions by replacing the atomic side of the subsumption
+  - Rank all the candidate predictions by a score based on the distances of the embeddings of the concepts (and the relation)
+  - Metrics: the median rank (Med), the mean reciprocal rank (MRR), the mean rank (MR), the area under the ROC curve (AUC), Hits@K
+
+$$
+\begin{aligned}
+s(C \sqsubseteq D)=-\|\boldsymbol{c}(\operatorname{Box}(C))-\boldsymbol{c}(\operatorname{Box}(D))\| . \quad s(C \sqsubseteq \exists r . D)= & -\|\boldsymbol{c}(\operatorname{Box}(C))+\operatorname{Bump}(D)-\boldsymbol{c}(\operatorname{Head}(r))\| \\
+& -\|\boldsymbol{c}(\operatorname{Box}(D))+\operatorname{Bump}(C)-\boldsymbol{c}(\operatorname{Tail}(r))\| .
+\end{aligned}
+$$
+:::
+
+## Ontology embeddings
+:::{.callout-tip icon=false}
+## (Approximate) Deductive Reasoning
+
+- Assess faithfulness/soundness
+- Experiment setting
+  - Train with all the asserted axioms of an ontology
+  - Valid and test (10\% \& 90\%) with the NF1 axioms $(C \sqsubseteq D)$ that can be logically inferred by a symbolic reasoner
+  - Ranking-based evaluation
+
+:::
+
+## Ontology embeddings
+:::{.callout-tip icon=false}
+## Visualization
+
+- Dimension $n=2$
+- Margin $\gamma=0$, no negative samples, regularization length $\lambda=1$
+- An additional visualization loss to ensure the concept box volume is large enough for plotting
+
+![](img/ontology_visualization){height=300}
+
+:::
+
+## Ontology embeddings
+:::{.callout-tip icon=false}
+## Link (Protein-Protein Interaction) Prediction
+
+- OWL Ontology
+  - ABox: protein-protein interactions (PPIs) from the STRING database, e.g., ($P_1$, interacts, P_2)
+  - TBox: The Gene Ontology (GO)
+- Task
+  - Predict missing subsumptions in form of $\left\{P_1\right\} \sqsubseteq \exists r .\left\{P_2\right\}$
+- Evaluation
+  - Ranking-based metrics
+  - 80\%/10\%/10\% for train, validation and test sets
+
+:::
+
+## Ontology embeddings
+:::{.callout-tip icon=false}
+## Link (Protein-Protein Interaction) Prediction
+
+![](img/protein_protein_interaction)
+:::
+
+
+## Ontology embeddings
+:::{.callout-tip icon=false}
+## Paradigms for Ontology Embedding
+
+- Geometric modeling (like $Box^2EL$)
+  - Pros: interpretable; sound representation of formal semantics
+  - Cons: hard to incorporate informal semantics like textual literals; hard to deal with all the features of OWL
+- Sequence modeling
+  - Transform axioms and literals into sentences;
+  - Train word embedding (sequence learning) models
+- Graph propagation
+  - Transform axioms into a graph
+
+:::
+
+## Ontology embeddings
+:::{.callout-tip icon=false}
+## Paradigms for Ontology Embedding
+![](img/ontology_embedding_paradigms)
+:::
+
+## Ontology embeddings
+:::{.callout-tip icon=false}
+## OWL2Vec*: OWL Ontology Embedding
+
+- Belongs to the paradigm of sequence learning
+  - Extract sequences from the ontology
+  - Learn a word embedding model from the sequences
+- Consider the semantics of
+  - Axioms
+  - Literals (text)
+- Output embeddings of
+  - Entities (concepts, relations and instances)
+  - Tokens (words) of the text
+
+:::
+
+## Ontology embeddings
+:::{.callout-tip icon=false}
+## OWL2Vec*: OWL Ontology Embedding
+![](img/owl_ontology_embedding)
+:::
+
+## Ontology embeddings {.scrollable}
+:::{.callout-tip icon=false}
+## OWL2Vec*: OWL Ontology Embedding
+1. From OWL Ontology to RDF Graph
+- Reasoning by E.g. HermiT can be enabled
+
+Solution #1: W3C OWL to RDF Graph Mapping
+
+Solution #2: Projection rules
+
+2. Structure document - sentences of IRIs
+
+Solution #1: Random walk + Weisfeiler-Lehman subtree kernel
+
+Solution #2: Axiom serialisation
+:::
+
+## Ontology embeddings {.scrollable}
+:::{.callout-tip icon=false}
+## OWL2Vec*: OWL Ontology Embedding
+3. Lexical document - sentences of tokens (words)
+
+Solution #1: Transform from structure document
+e.g., `(vc:FOOD-4001, vc:hasNutrient, vc:VitaminC_100, vc:amountNutrient)` $\rightarrow$ `("blonde", "beer", "has", "nutrient", "vitamin", "c", "amount", "nutrient")`
+
+Solution #2: Extraction from text of annotation properties
+
+:::
+
+## Ontology embeddings {.scrollable}
+:::{.callout-tip icon=false}
+## OWL2Vec*: OWL Ontology Embedding
+4. Combined document - sentences of tokens and IRIs
+
+Solution: Replace one entity in every entity sequence by its words by random selection or traversal,
+e.g., `(vc:FOOD-4001, vc:hasNutrient, vc:VitaminC_100, vc:amountNutrient)` $\rightarrow$ `(vc:FOOD-4001, "has", "nutrient", "vitamin", "c", "amount", "nutrient")`
+
+5. Word embedding model (CBOW)
+  - Optionally, pre-train by text corpus (e.g., from Wikipedia dump)
+  - Train by the structure, lexical and combined documents
+  - Entity vector: IRI vector and/or average word vector
+:::
+
+## Ontology embeddings
+:::{.callout-tip icon=false}
+## Ontology Completion with OWL2Vec*
+
+- Class membership ( $a \in C$ ) and subsumption ( $C \sqsubseteq D$ ) prediction
+  - Similar setting as in $Box^2EL$ (rank candidate super classes, MRR, Hits@K)
+- The candidates
+  - Exclude ancestors except for the ground truth by reasoning
+  - Consider neighbors or/and similar classes of the ground truth
+- Train a classifier (e.g., Random Forest) from declared subsumptions or memberships for prediction (a score $s$ in [0,1])
+  - $f: V_C, V_D \rightarrow s$, or $f: V_C, V_a \rightarrow s$
+  - The embedding of an entity $V$ : IRI vector, label's token vector, or their concatenation
+
+:::
+
+## Ontology embeddings
+:::{.callout-tip icon=false}
+## OWL2Vec* for Ontology Alignment
+Find concepts from two ontologies with a specific relationships such as equivalence
+![](img/ontology_alignment)
+
+:::
+## Ontology embeddings
+:::{.callout-tip icon=false}
+## OWL2Vec* for Ontology Alignment
+Traditional system LogMap
+
+- Based on lexical matching and reasoning
+- Over-estimation $\mathcal{M}_o$: high recall, low precision
+- Anchor Mappings $\mathcal{M}_a$: high precision, low recall
+
+![](img/logmap)
+:::
+
+## Ontology embeddings
+:::{.callout-tip icon=false}
+## LogMap-ML
+
+- Calculate seed mappings
+- Construct samples and train model
+- Predict mapping scores
+
+![](img/logmap_ml)
+:::
+
+## Ontology embeddings
+:::{.callout-tip icon=false}
+## Other Applications of Ontology Embeddings
+
+- Augmenting Machine Learning
+- E.g., injecting external knowledge of classes for zero-shot learning (predict samples with new classes that have never appeared in training)
+- External knowledge (a.k.a. side information) model the relationship between classes, thus enabling the transfer of the model from seen classes to unseen classes
+
+:::
+
+## LLM integration
+:::{.callout-tip icon=false}
+## LLM vs KG
+![](img/kg_llm)
+
+:::
+
+## LLM integration
+:::{.callout-tip icon=false}
+## LLM vs KG
+![](img/bertmap)
+
+:::
+
+## LLM integration
+:::{.callout-tip icon=false}
+## Mapping extension
+
+- Locality Principle: Semantically related classes of the matched classes are likely to be matched.
+- Outcome: To recall more mappings, especially the ones that violate the assumption of token sharing (missed in candidate selection based on indices).
+
+![](img/bert_mapping_extension)
+
+:::
+
+## LLM integration
+:::{.callout-tip icon=false}
+## Mapping repair
+
+- Issue: Reasoning over each input ontology may lead to inconsistency after alignment.
+- Solution: Remove a minimal set of mappings (a.k.a. diagnosis) to achieve consistency, using (approximate) OWL reasoning
+- Outcome: To improve precision while keeping the recall as much as possible.
+
+![](img/bert_mapping_repair)
+:::
+
+## LLM integration
+
+:::{.callout-tip icon=false}
+## Other
+
+- BERTSubs
+- ICON Framework
+- BLINKOut
+:::
+
+## LLM integration
+
+:::{.callout-tip icon=false}
+## DeepOnto
+![](img/deeponto)
+:::
+
+## LLM integration
+
+:::{.callout-tip icon=false}
+## Augmenting LLMs
+![](img/augmenting_llms)
+
+:::
+
+## LLM integration
+
+:::{.callout-tip icon=false}
+## Graph RAG
+![](img/graph_rag)
